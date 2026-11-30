@@ -50,7 +50,7 @@ interface CartItem {
   kode: string | null;
   satuan: string;
   stok_akhir: number;
-  jumlah: number;
+  jumlah: number | '';
 }
 
 export default function PeminjamanPage() {
@@ -385,7 +385,7 @@ export default function PeminjamanPage() {
     setCartItems(prev => {
       const existing = prev.find(c => c.key === key);
       if (existing) {
-        return prev.map(c => c.key === key ? { ...c, jumlah: c.jumlah + 1 } : c);
+        return prev.map(c => c.key === key ? { ...c, jumlah: (Number(c.jumlah) || 0) + 1 } : c);
       }
       return [
         ...prev,
@@ -407,8 +407,15 @@ export default function PeminjamanPage() {
     setShowBarangSuggestions(false);
   };
 
-  const updateCartQty = (key: string, qty: number) => {
-    setCartItems(prev => prev.map(c => c.key === key ? { ...c, jumlah: Math.max(1, qty) } : c));
+  const updateCartQty = (key: string, qty: string) => {
+    if (qty === '') {
+      setCartItems(prev => prev.map(c => c.key === key ? { ...c, jumlah: '' } : c));
+      return;
+    }
+    const parsed = parseInt(qty, 10);
+    if (!isNaN(parsed)) {
+      setCartItems(prev => prev.map(c => c.key === key ? { ...c, jumlah: Math.max(0, parsed) } : c));
+    }
   };
 
   const removeCartItem = (key: string) => {
@@ -1069,8 +1076,14 @@ export default function PeminjamanPage() {
                           <input
                             type="number"
                             min="1"
+                            required
                             value={c.jumlah}
-                            onChange={e => updateCartQty(c.key, parseInt(e.target.value) || 1)}
+                            onChange={e => updateCartQty(c.key, e.target.value)}
+                            onBlur={() => {
+                              if (c.jumlah === '' || Number(c.jumlah) < 1) {
+                                updateCartQty(c.key, '1');
+                              }
+                            }}
                             className="w-16 px-2 py-1 text-xs font-semibold text-center border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                             title="Jumlah dipinjam"
                           />
